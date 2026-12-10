@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import config
@@ -25,7 +26,7 @@ def dibujar_panel_help(screen, img_help):
     #pygame.display.update(img_rect)
     pygame.display.flip()
 
-def main_panel_help(screen, reloj, estado):
+async def main_panel_help(screen, reloj, estado):
     # Botones
     button_ok = pygame.Rect(625, 558, 50, 40)
     buttons_panel_help = [button_ok]
@@ -43,3 +44,4 @@ def main_panel_help(screen, reloj, estado):
         elif estado[0] == config.SCREEN_MAPA:
             run_panel_help = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

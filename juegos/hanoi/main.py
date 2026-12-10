@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import sys
@@ -25,7 +26,7 @@ from common.help_button import cargar_boton_help, dibujar_boton_help, manejar_ev
 def imagenes_dicos(n):
     img_discos = []
     for i in range(n, 0, -1):
-        img_disco = cargar_imagen(config.HANOI_DIR+"\\discos", "disco"+str((i)), constantes.ANCHO_DISCO-i*20, constantes.ALTO_DISCO)
+        img_disco = cargar_imagen(os.path.join(config.HANOI_DIR, "discos"), "disco"+str((i)), constantes.ANCHO_DISCO-i*20, constantes.ALTO_DISCO)
         img_discos.append(img_disco)
     return img_discos
 
@@ -141,7 +142,7 @@ def cargar_imagen(path, nombre, ancho = None, alto = None):
 
     return img
 
-def main_hanoi(screen, reloj, estado, dificultad):
+async def main_hanoi(screen, reloj, estado, dificultad):
     n = dificultad[0]+2
     img_fondo = cargar_imagen(config.FONDOS_DIR, "hanoiHD")
     img_torre = cargar_imagen(config.HANOI_DIR, "soporte", constantes.ANCHO_TORRE, constantes.ALTO_TORRE)
@@ -151,10 +152,10 @@ def main_hanoi(screen, reloj, estado, dificultad):
 
     hanoi = Hanoi(torres)
     cargar_configuracion(estado)
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Torre Hanoi - Stairway to Heaven.mp3"))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Torre Hanoi - Stairway to Heaven.ogg"))
     pygame.mixer.music.play(-1)
-    sound_pop = cargar_vfx("Hanoi y Cartas - Pop.mp3", estado)
-    sound_push = cargar_vfx("Hanoi - Push.mp3", estado)
+    sound_pop = cargar_vfx("Hanoi y Cartas - Pop.ogg", estado)
+    sound_push = cargar_vfx("Hanoi - Push.ogg", estado)
     sounds = [sound_pop, sound_push]
 
     fuente = pygame.font.Font(os.path.join(config.FONTS_DIR, "minecraft.ttf"), 45)
@@ -166,11 +167,12 @@ def main_hanoi(screen, reloj, estado, dificultad):
     img_boton_book, button_book_rect = cargar_boton_help()
 
     # Imagenes de toshi
-    img_torre_vacia = cargar_imagen(config.TOSHI_DIR + "\\hanoi", "torre_vacia")
-    img_mmm = cargar_imagen(config.TOSHI_DIR + "\\hanoi", "pensando")
-    img_bien_hecho = cargar_imagen(config.TOSHI_DIR + "\\hanoi", "bien_hecho")
-    img_mov_invalido = cargar_imagen(config.TOSHI_DIR + "\\hanoi", "mov_invalido")
-    img_defecto = cargar_imagen(config.TOSHI_DIR + "\\hanoi", "defecto")
+    toshi_hanoi_dir = os.path.join(config.TOSHI_DIR, "hanoi")
+    img_torre_vacia = cargar_imagen(toshi_hanoi_dir, "torre_vacia")
+    img_mmm = cargar_imagen(toshi_hanoi_dir, "pensando")
+    img_bien_hecho = cargar_imagen(toshi_hanoi_dir, "bien_hecho")
+    img_mov_invalido = cargar_imagen(toshi_hanoi_dir, "mov_invalido")
+    img_defecto = cargar_imagen(toshi_hanoi_dir, "defecto")
 
     images = [img_torre_vacia, img_mmm, img_bien_hecho, img_mov_invalido, img_defecto]
 
@@ -185,9 +187,9 @@ def main_hanoi(screen, reloj, estado, dificultad):
             if hanoi.game_over(n):
                 jugar_hanoi = False
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                pygame.time.delay(1000)
+                await asyncio.sleep(1.0)
                 mensaje = "¡Felicidades lograste completar el desafio!$" + "Numero de movimientos: " + str(hanoi.get_movimientos())
-                mensaje_final(screen, mensaje, GOLD, reloj, fuente)
+                await mensaje_final(screen, mensaje, GOLD, reloj, fuente)
                 estado[0] = config.SCREEN_MAPA
                 estado[8].add("hanoi")
                 # pygame.quit()
@@ -195,17 +197,18 @@ def main_hanoi(screen, reloj, estado, dificultad):
             elif hanoi.get_movimientos() == pow(2, n)-1:
                 jugar_hanoi = False
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                pygame.time.delay(1000)
+                await asyncio.sleep(1.0)
                 mensaje = "¡Perdiste, no superaste el desafio con el minimo$numero de movimientos!$$" + "Numero de movimientos minimos: " + str(hanoi.get_movimientos())
-                mensaje_final(screen, mensaje, ROJO, reloj, fuente)
+                await mensaje_final(screen, mensaje, ROJO, reloj, fuente)
                 estado[0] = config.SCREEN_MAPA
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
-            main_panel_pause(screen, reloj, estado)
+            await main_panel_pause(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_BOOK:
-            main_panel_book(screen, reloj, estado)
+            await main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             jugar_hanoi = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
 
 if __name__ == '__main__':

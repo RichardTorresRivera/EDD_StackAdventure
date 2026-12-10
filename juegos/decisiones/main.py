@@ -1,3 +1,4 @@
+import asyncio
 import sys
 import os
 import csv
@@ -26,7 +27,7 @@ from common.help_button import cargar_boton_help, dibujar_boton_help, manejar_ev
 def get_nodos(nombre_archivo, escenarios):
         lista = []
         i = 0
-        with open(nombre_archivo, mode = 'r', newline='') as archivo:
+        with open(nombre_archivo, mode='r', newline='', encoding='utf-8') as archivo:
             lector = csv.DictReader(archivo)
             for fila in lector:
                 lista.append({
@@ -43,11 +44,11 @@ def get_nodos(nombre_archivo, escenarios):
 def crear_escenarios(lista_imagenes):
     escenarios = []
     for archivo in lista_imagenes:
-        img = pygame.image.load(os.path.join(config.ESCENARIOS_DIR) + "\\" + archivo).convert()
+        img = pygame.image.load(os.path.join(config.ESCENARIOS_DIR, archivo)).convert()
         escenarios.append(img)
     return escenarios
 
-def transicion(screen, speed):
+async def transicion(screen, speed):
     fade = pygame.Surface(screen.get_size())
     fade.fill(BLANCO)
     for alpha in range(0, 255, speed):
@@ -56,9 +57,9 @@ def transicion(screen, speed):
         screen.blit(fade, (0, 0))
         pygame.display.update()
         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-        pygame.time.delay(15)
+        await asyncio.sleep(0.015)
 
-def manejar_eventos(screen, decisiones, botones, sound, estado, button_pause_rect, button_book_rect):
+async def manejar_eventos(screen, decisiones, botones, sound, estado, button_pause_rect, button_book_rect):
     for event in pygame.event.get():
         manejar_eventos_boton_pausa(event, estado, button_pause_rect)
         manejar_eventos_boton_help(event, estado, button_book_rect)
@@ -75,7 +76,7 @@ def manejar_eventos(screen, decisiones, botones, sound, estado, button_pause_rec
                         else:
                             decisiones.opc_b()
                         sound.play()
-                        transicion(screen, 5)
+                        await transicion(screen, 5)
 
 def actualizar(decisiones, mensaje, boton_opcion_a, boton_opcion_b):
     mensaje.actualizar(decisiones.get_msg())
@@ -101,7 +102,7 @@ def dibujar(screen, fondo, mensaje, botones, img_boton_pausa, boton_pausa, img_b
         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
     pygame.display.flip()
 
-def main_decisiones(screen, reloj, estado, dificultad):
+async def main_decisiones(screen, reloj, estado, dificultad):
     nombre_escenarios = []
     for i in range(15):
         nombre_escenarios.append("escenario"+str(i+1)+".png")
@@ -118,9 +119,9 @@ def main_decisiones(screen, reloj, estado, dificultad):
     boton_opcion_b = Contenedor(680, constantes.POSY_BOTON, constantes.ANCHO_BOTON, constantes.ALTO_BOTON, constantes.CR_OPC_B, decisiones.get_opc_b())
     # Ambiente
     cargar_configuracion(estado)
-    sound_click = cargar_vfx("Decisiones - Click.mp3", estado)
+    sound_click = cargar_vfx("Decisiones - Click.ogg", estado)
 
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Toma Decisiones - Raincloud.mp3"))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Toma Decisiones - Raincloud.ogg"))
     pygame.mixer.music.play(-1)
 
     fuente = pygame.font.Font(os.path.join(config.FONTS_DIR, "minecraft.ttf"), 45)
@@ -131,25 +132,26 @@ def main_decisiones(screen, reloj, estado, dificultad):
     estado[0] = config.SCREEN_PANEL_BOOK
     while jugar_decisiones:
         if estado[0] == config.SCREEN_GAME:
-            manejar_eventos(screen, decisiones, botones, sound_click, estado, button_pause_rect, button_book_rect)
+            await manejar_eventos(screen, decisiones, botones, sound_click, estado, button_pause_rect, button_book_rect)
             actualizar(decisiones, mensaje, boton_opcion_a, boton_opcion_b)
             dibujar(screen, decisiones.get_fondo(), mensaje, botones, img_boton_pausa, button_pause_rect, img_boton_book, button_book_rect)
             if decisiones.game_over():
                 jugar_decisiones = False
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                pygame.time.delay(3000)
-                mensaje_final(screen, "Felicidades, diste fin a la aventura", GOLD, reloj, fuente)
+                await asyncio.sleep(3.0)
+                await mensaje_final(screen, "Felicidades, diste fin a la aventura", GOLD, reloj, fuente)
                 estado[0] = config.SCREEN_MAPA
                 estado[8].add("decisiones")
                 #pygame.quit()
                 #sys.exit()
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
-            main_panel_pause(screen, reloj, estado)
+            await main_panel_pause(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_BOOK:
-            main_panel_book(screen, reloj, estado)
+            await main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             jugar_decisiones = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
 if __name__ == '__main__':
     main_decisiones()

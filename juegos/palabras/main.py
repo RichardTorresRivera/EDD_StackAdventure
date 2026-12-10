@@ -1,3 +1,4 @@
+import asyncio
 from collections import deque
 import os
 import random
@@ -564,8 +565,8 @@ class CompleteWordsPuzzle:
             self._draw_message_overlay()
 
 
-def main_palabras(screen, reloj, estado, dificultad):
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, 'Contar Palabras - Words.mp3'))
+async def main_palabras(screen, reloj, estado, dificultad):
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, 'Contar Palabras - Words.ogg'))
     pygame.mixer.music.play(-1)
 
     fondo_img = pygame.image.load(os.path.join(config.FONDOS_DIR, 'palabrasHD.png')).convert()
@@ -600,16 +601,17 @@ def main_palabras(screen, reloj, estado, dificultad):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             pygame.display.flip()
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
-            main_panel_pause(screen, reloj, estado)
+            await main_panel_pause(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_BOOK:
-            main_panel_book(screen, reloj, estado)
+            await main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             running = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
     estado[0] = config.SCREEN_MAPA
 
 
 if __name__ == "__main__":
     pygame.init()
-    main_palabras(pygame.display.set_mode((1280, 720)), pygame.time.Clock(), [config.SCREEN_GAME], [1])
+    asyncio.run(main_palabras(pygame.display.set_mode((1280, 720)), pygame.time.Clock(), [config.SCREEN_GAME], [1]))

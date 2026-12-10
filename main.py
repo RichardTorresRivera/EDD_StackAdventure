@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 import pygame
@@ -40,9 +41,9 @@ def dibujar_inicio(screen, fondo):
     pygame.display.flip()
 
 
-def main():
+async def main():
     # Ambiente
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Inicio - Barracuda.mp3"))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Inicio - Barracuda.ogg"))
     pygame.mixer.music.play(-1)
     # Botones
     boton_jugar = pygame.Rect(535, 330, 210, 85)
@@ -61,8 +62,9 @@ def main():
             mostrar_indicador_mouse(buttons_inicio)
             dibujar_inicio(screen, img_menu)
         elif estado[0] == config.SCREEN_PLAY:
-            main_play(screen, reloj, estado)
+            await main_play(screen, reloj, estado)
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

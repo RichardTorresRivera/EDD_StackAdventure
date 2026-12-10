@@ -1,9 +1,10 @@
+import asyncio
 import os
 import sys
 import config
 import pygame
 
-def mensaje_final(screen, mensaje, color, reloj, fuente, permitir_repetir=False):
+async def mensaje_final(screen, mensaje, color, reloj, fuente, permitir_repetir=False):
     # Dividir el mensaje en líneas donde se detecte el signo de dólar
     lineas = [linea for linea in mensaje.split('$') if linea]
 
@@ -55,6 +56,7 @@ def mensaje_final(screen, mensaje, color, reloj, fuente, permitir_repetir=False)
 
         pygame.display.flip()
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
 def images_fondo_load():
     animation_load = []
@@ -77,17 +79,17 @@ def mostrar_indicador_mouse(buttons):
     else:
         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
-def fondo_loading(screen):
+async def fondo_loading(screen):
     pygame.mixer.music.stop()
     animation_load = images_fondo_load()
     for frame in animation_load:
         screen.blit(frame, (0, 0))
         pygame.display.flip()
-        pygame.time.delay(500)
+        await asyncio.sleep(0.5)
     # Limpiar la cola de eventos de Pygame
     pygame.event.clear()
 
-def transicion(screen, speed):
+async def transicion(screen, speed):
     fade = pygame.Surface(screen.get_size())
     fade.fill((255, 255, 255))
     for alpha in range(0, 255, speed):
@@ -96,11 +98,10 @@ def transicion(screen, speed):
         screen.blit(fade, (0, 0))
         pygame.display.update()
         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-        pygame.time.delay(15)
+        await asyncio.sleep(0.015)
 
-def historia_loading(screen, images, audio_path, reloj):
+async def historia_loading(screen, images, audio_path, reloj):
     # Cargar el audio
-    pygame.mixer.init()
     pygame.mixer.music.load(audio_path)
     pygame.mixer.music.play()
 
@@ -128,10 +129,11 @@ def historia_loading(screen, images, audio_path, reloj):
                     return
             
             reloj.tick(config.FPS)
+            await asyncio.sleep(0)
         
         # Transición entre imágenes
         if i < len(images) - 1:
-            transicion(screen, 4)
+            await transicion(screen, 4)
         i += 1
     
     pygame.mixer.music.stop()

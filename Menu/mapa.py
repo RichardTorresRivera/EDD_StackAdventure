@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import sys
@@ -164,20 +165,20 @@ def dibujar_mapa(screen, fondo, images_buttons, toshi, current_frame, preview_ar
         screen.blit(text_surf, text_rect)
     pygame.display.flip()
 
-def main_mapa(screen, reloj, estado, dificultad, datos_guardados=None):
+async def main_mapa(screen, reloj, estado, dificultad, datos_guardados=None):
     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
     # Cargando
-    fondo_loading(screen)
+    await fondo_loading(screen)
     if datos_guardados is None:
         img1 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img1.jpeg")).convert()
         img2 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img2.jpeg")).convert()
         img3 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img3.jpeg")).convert()
         images = [img1, img2, img3]
-        ruta_audio = os.path.join(config.VIDEO_DIR, "intro_juego.mp3")
-        historia_loading(screen, images, ruta_audio, reloj)
-        fondo_loading(screen)
+        ruta_audio = os.path.join(config.VIDEO_DIR, "intro_juego.ogg")
+        await historia_loading(screen, images, ruta_audio, reloj)
+        await fondo_loading(screen)
     # Ambiente
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Menu - Super Mario World.mp3"))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Menu - Super Mario World.ogg"))
     pygame.mixer.music.play(-1)
     # Seccion de mostrar imagenes previas
     level_button = pygame.Rect(-1, -1, 85, 30)
@@ -267,22 +268,23 @@ def main_mapa(screen, reloj, estado, dificultad, datos_guardados=None):
             dibujar_mapa(screen, mapa_fondo, images_buttons, toshi, current_frame, preview_areas, buttons_mapa, aviso_bloqueo, aviso_font)
         elif estado[0] == config.SCREEN_PANEL_EXIT:
             guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
-            main_panel_exit(screen, reloj, estado)
+            await main_panel_exit(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_HELP:
-            main_panel_help(screen, reloj, estado)
+            await main_panel_help(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_CONFIG:
-            main_panel_config(screen, reloj, estado)
+            await main_panel_config(screen, reloj, estado)
         elif estado[0] == config.SCREEN_INICIO:
             guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
             run_mapa = False
         elif estado[0] == config.SCREEN_GAME:
             pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-            fondo_loading(screen)
+            await fondo_loading(screen)
             cargar_configuracion(estado)
-            init_game[num_game[0]](screen, reloj, estado, dificultad)
+            await init_game[num_game[0]](screen, reloj, estado, dificultad)
             guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
-            fondo_loading(screen)
+            await fondo_loading(screen)
             cargar_configuracion(estado)
-            pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Menu - Super Mario World.mp3"))
+            pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Menu - Super Mario World.ogg"))
             pygame.mixer.music.play(-1)
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

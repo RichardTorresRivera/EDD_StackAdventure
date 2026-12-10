@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import sys
@@ -56,7 +57,7 @@ def dibujar_play(screen, fondo, aviso_carga=None, aviso_font=None):
     pygame.display.flip()
 
 
-def main_play(screen, reloj, estado):
+async def main_play(screen, reloj, estado):
     # Botones
     boton_nuevo = pygame.Rect(535, 275, 210, 85)
     boton_cargar = pygame.Rect(535, 375, 210, 85)
@@ -78,9 +79,10 @@ def main_play(screen, reloj, estado):
         elif estado[0] == config.SCREEN_INICIO:
             run_game = False
         elif estado[0] == config.SCREEN_LEVEL:
-            main_level(screen, reloj, estado)
+            await main_level(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA and partida_cargada["datos"] is not None:
             datos = partida_cargada["datos"]
             partida_cargada["datos"] = None
-            main_mapa(screen, reloj, estado, [datos["dificultad"]], datos_guardados=datos)
+            await main_mapa(screen, reloj, estado, [datos["dificultad"]], datos_guardados=datos)
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import sys
@@ -34,7 +35,7 @@ def dibujar_level(screen, fondo):
     screen.blit(fondo, (0,0))
     pygame.display.flip()
 
-def main_level(screen, reloj, estado):
+async def main_level(screen, reloj, estado):
     # Botones
     nivel_facil = pygame.Rect(535, 275, 210, 85)
     nivel_medio = pygame.Rect(535, 375, 210, 85)
@@ -52,7 +53,8 @@ def main_level(screen, reloj, estado):
             mostrar_indicador_mouse(buttons_level)
             dibujar_level(screen, img_level)
         elif estado[0] == config.SCREEN_MAPA:
-            main_mapa(screen, reloj, estado, dificultad)
+            await main_mapa(screen, reloj, estado, dificultad)
         elif estado[0] == config.SCREEN_INICIO:
             run_level = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

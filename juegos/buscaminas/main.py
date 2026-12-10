@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import sys
@@ -12,14 +13,14 @@ from juegos.buscaminas.recursos import constantes
 from common.pause_button import cargar_boton_pausa, dibujar_boton_pausa, manejar_eventos_boton_pausa
 from common.help_button import cargar_boton_help, dibujar_boton_help, manejar_eventos_boton_help
 
-def main_buscaminas(screen, reloj, estado, dificultad):
+async def main_buscaminas(screen, reloj, estado, dificultad):
     # Ambiente
     cargar_configuracion(estado)
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Buscaminas - Sympathy For The Devil.mp3"))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Buscaminas - Sympathy For The Devil.ogg"))
     pygame.mixer.music.play(-1)
     # Carga de sonidos
-    sonido_click = cargar_vfx("Buscaminas - Grass.mp3", estado)
-    sonido_bomba = cargar_vfx("Buscaminas - Bomb.mp3", estado)
+    sonido_click = cargar_vfx("Buscaminas - Grass.ogg", estado)
+    sonido_bomba = cargar_vfx("Buscaminas - Bomb.ogg", estado)
     # Fondo
     fondo_img = pygame.image.load(os.path.join(config.FONDOS_DIR, "buscaminasHD.png"))
     # Fuente
@@ -64,9 +65,9 @@ def main_buscaminas(screen, reloj, estado, dificultad):
                                     sonido_bomba.play()
                                     matriz.mostrar_bombas(screen, tamaño_celda, margen_x, margen_y)
                                     pygame.display.flip()
-                                    pygame.time.delay(2000)
+                                    await asyncio.sleep(2.0)
                                     mensaje = "¡Tocaste una bomba!$"
-                                    accion = mensaje_final(screen, mensaje, ROJO, reloj, fuente, permitir_repetir=True)
+                                    accion = await mensaje_final(screen, mensaje, ROJO, reloj, fuente, permitir_repetir=True)
                                     if accion == "repetir":
                                         matriz = Matriz(filas, columnas, minas)
                                         pygame.event.clear()
@@ -113,18 +114,19 @@ def main_buscaminas(screen, reloj, estado, dificultad):
             if matriz.ganaste():
                 juagar_buscaminas = False
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                pygame.time.delay(2000)
+                await asyncio.sleep(2.0)
                 mensaje = "¡Felicidades, ganaste!$"
-                mensaje_final(screen, mensaje, GOLD, reloj, fuente)
+                await mensaje_final(screen, mensaje, GOLD, reloj, fuente)
                 estado[0] = config.SCREEN_MAPA
                 estado[8].add("buscaminas")
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
-            main_panel_pause(screen, reloj, estado)
+            await main_panel_pause(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_BOOK:
-            main_panel_book(screen, reloj, estado)
+            await main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             juagar_buscaminas = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
 if __name__ == "__main__":
     main_buscaminas()

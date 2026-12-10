@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import sys
 import os
@@ -12,9 +13,9 @@ from common.pause_button import cargar_boton_pausa, dibujar_boton_pausa, manejar
 from common.help_button import cargar_boton_help, dibujar_boton_help, manejar_eventos_boton_help
 
 
-def main_lab(screen, reloj, estado, dificultad):
+async def main_lab(screen, reloj, estado, dificultad):
     cargar_configuracion(estado)
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Laberinto - Enjoy The Silence.mp3"))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Laberinto - Enjoy The Silence.ogg"))
     pygame.mixer.music.play(-1)
     fondo_img = pygame.image.load(os.path.join(config.FONDOS_DIR, "laberintoHD.png")).convert()
     fondo_img = pygame.transform.scale(fondo_img, (ANCHO_VENTANA, ALTO_VENTANA))
@@ -158,14 +159,15 @@ def main_lab(screen, reloj, estado, dificultad):
             if pos_jugador == lab.salida:
                 jugar_lab = False
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                pygame.time.delay(700)
-                mensaje_final(screen, f"¡Felicidades, has llegado a la salida!$Pasos: {pasos}  |  Tiempo: {mins:02d}:{segs:02d}", GOLD, reloj, fuente)
+                await asyncio.sleep(0.7)
+                await mensaje_final(screen, f"¡Felicidades, has llegado a la salida!$Pasos: {pasos}  |  Tiempo: {mins:02d}:{segs:02d}", GOLD, reloj, fuente)
                 estado[0] = config.SCREEN_MAPA
                 estado[8].add("laberinto")
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
-            main_panel_pause(screen, reloj, estado)
+            await main_panel_pause(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_BOOK:
-            main_panel_book(screen, reloj, estado)
+            await main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             jugar_lab = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import random
 import sys
@@ -70,7 +71,7 @@ def crear_cartas(nivel):
 def mostrar_mensaje_pantalla(screen, imagen):
     screen.blit(imagen, (0,0))
 
-def esperar_enter():
+async def esperar_enter():
     esperando = True
     while esperando:
         for event in pygame.event.get():
@@ -83,6 +84,7 @@ def esperar_enter():
                 elif event.key == pygame.K_ESCAPE:
                     pygame.quit()
                     sys.exit()
+        await asyncio.sleep(0)
 
 def manejar_eventos(cartas, mouse_pos, dragging, selected_card, boton_pausa, boton_book, estado):
     for event in pygame.event.get():
@@ -116,7 +118,7 @@ def verificar_orden(cartas, nivel):
             return False
     return True
 
-def jugar_nivel(screen, font, nivel, fondo_img, estado, reloj):
+async def jugar_nivel(screen, font, nivel, fondo_img, estado, reloj):
     screen.blit(fondo_img, (0, 0))
     frases = [
         pygame.image.load(os.path.join(config.CARTAS_DIR, "planta.png")),
@@ -181,20 +183,22 @@ def jugar_nivel(screen, font, nivel, fondo_img, estado, reloj):
                 if verificar_orden(carta_imgs, nivel):
                     nivel_completado = True
                     if nivel_completado is True:
-                        mensaje_final(screen, "¡Felicidades! Has completado el nivel$Puedes avanzar al siguiente desafio", GOLD, reloj, fuente)
+                        await mensaje_final(screen, "¡Felicidades! Has completado el nivel$Puedes avanzar al siguiente desafio", GOLD, reloj, fuente)
                         estado[0] = config.SCREEN_MAPA
                         print("FELICIDADES")
                         estado[8].add("cartas")
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
-            main_panel_pause(screen, reloj, estado)
+            await main_panel_pause(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_BOOK:
-            main_panel_book(screen, reloj, estado)
+            await main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             nivel_completado = True
+        reloj.tick(config.FPS)
+        await asyncio.sleep(0)
 
-def main_cartas(screen, reloj, estado, dificultad):
+async def main_cartas(screen, reloj, estado, dificultad):
     # Ambiente
-    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, 'Cartas - Hungarian Dance No.5.mp3'))
+    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, 'Cartas - Hungarian Dance No.5.ogg'))
     pygame.mixer.music.play(-1)
     
     fondo_img = pygame.image.load(os.path.join(config.FONDOS_DIR, 'cartasHD.png')).convert()
@@ -202,7 +206,7 @@ def main_cartas(screen, reloj, estado, dificultad):
     
     font = pygame.font.Font(None, 36)
     
-    jugar_nivel(screen, font, dificultad, fondo_img, estado, reloj)
+    await jugar_nivel(screen, font, dificultad, fondo_img, estado, reloj)
 
 if __name__ == "__main__":
-    main_cartas(pygame.display.set_mode((1280, 720)), pygame.time.Clock(), [0], 1)
+    asyncio.run(main_cartas(pygame.display.set_mode((1280, 720)), pygame.time.Clock(), [0], [1]))

@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import sys
@@ -19,7 +20,7 @@ def manejar_eventos_panel_exit(estado, buttons):
                 if buttons[0].collidepoint(mouse_pos):
                     print("mostrando menu ...")
                     pygame.mixer.music.stop()
-                    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Inicio - Barracuda.mp3"))
+                    pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Inicio - Barracuda.ogg"))
                     pygame.mixer.music.play(-1)
                     estado[0] = config.SCREEN_INICIO
                 # Boton escritorio
@@ -38,7 +39,7 @@ def dibujar_panel_exit(screen, img_exit):
     #pygame.display.update(img_rect)
     pygame.display.flip()
 
-def main_panel_exit(screen, reloj, estado):
+async def main_panel_exit(screen, reloj, estado):
     # Botones
     button_main_exit = pygame.Rect(570, 290, 160, 50)
     button_desktop_exit = pygame.Rect(570, 375, 160, 50)
@@ -57,3 +58,4 @@ def main_panel_exit(screen, reloj, estado):
         elif estado[0] == config.SCREEN_MAPA or estado[0] == config.SCREEN_INICIO:
             run_panel_exit = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

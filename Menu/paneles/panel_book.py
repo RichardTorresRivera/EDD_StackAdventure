@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import config
@@ -22,7 +23,7 @@ def manejar_eventos_panel_book(estado, buttons):
                     estado[0] = config.SCREEN_GAME
 
 
-def main_panel_book(screen, reloj, estado):
+async def main_panel_book(screen, reloj, estado):
     # Botones
     button_ok = pygame.Rect(1140, 75, 68, 41) # cambiar
     buttons_panel_book = [button_ok]
@@ -49,3 +50,4 @@ def main_panel_book(screen, reloj, estado):
         elif estado[0] == config.SCREEN_GAME:
             run_panel_book = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

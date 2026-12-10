@@ -1,32 +1,27 @@
+import asyncio
 import pygame
 import os
 import config
 
 from common.utils import mostrar_indicador_mouse
-
-pygame.mixer.init()
+from common.music_config import leer_config_volumen, guardar_config_volumen
 
 def cargar_estado():
     estado = [config.SCREEN_PANEL_CONFIG, config.VOLUME_INIT, config.VFX_INIT, False,
               config.VOLUME_INIT, config.VFX_INIT, config.SLIDER_POS_INIT, config.SLIDER_POS_INIT]
-    try:
-        with open(os.path.join(config.DATA_DIR, "config_volume.txt"), "r") as file:
-            for line in file:
-                name, value = line.strip().split("=")
-                if name == "volumen":
-                    estado[1] = float(value)
-                    estado[4] = estado[1]
-                    pygame.mixer.music.set_volume(estado[1])
-                elif name == "vfx":
-                    estado[2] = float(value)
-                    estado[5] = estado[2]
-                elif name == "slider_volumen_pos":
-                    estado[6] = float(value)
-                elif name == "slider_vfx_pos":
-                    estado[7] = float(value)
-    except FileNotFoundError:
-        print("No se encontró archivo de configuración")
-        pass
+    valores = leer_config_volumen()
+    if "volumen" in valores:
+        estado[1] = valores["volumen"]
+        estado[4] = estado[1]
+        if pygame.mixer.get_init():
+            pygame.mixer.music.set_volume(estado[1])
+    if "vfx" in valores:
+        estado[2] = valores["vfx"]
+        estado[5] = estado[2]
+    if "slider_volumen_pos" in valores:
+        estado[6] = valores["slider_volumen_pos"]
+    if "slider_vfx_pos" in valores:
+        estado[7] = valores["slider_vfx_pos"]
     return estado
 
 estado = cargar_estado()
@@ -52,11 +47,7 @@ def manejar_eventos_panel_config(estado, buttons, sliders):
                 if buttons[0].collidepoint(mouse_pos):
                     print("Nuevos ajustes")
                     estado[0] = config.SCREEN_MAPA
-                    with open(os.path.join(config.DATA_DIR, "config_volume.txt"), "w") as file:
-                        file.write(f"volumen={estado[1]}\n")
-                        file.write(f"vfx={estado[2]}\n")
-                        file.write(f"slider_volumen_pos={estado[6]}\n")
-                        file.write(f"slider_vfx_pos={estado[7]}\n")
+                    guardar_config_volumen(estado[1], estado[2], estado[6], estado[7])
                 elif buttons[1].collidepoint(mouse_pos):
                     print("Cancelando configuración")
                     estado[0] = config.SCREEN_MAPA
@@ -104,7 +95,7 @@ def dibujar_panel_config(screen, img_config, sliders, img_handle, estado):
     #pygame.display.update(img_rect)
     pygame.display.flip()
 
-def main_panel_config(screen, reloj, estado):
+async def main_panel_config(screen, reloj, estado):
     button_aceptar = pygame.Rect(593, 460, 30, 30)
     button_cancel = pygame.Rect(658, 460, 30, 30)
     buttons_panel_config = [button_aceptar, button_cancel]
@@ -128,3 +119,4 @@ def main_panel_config(screen, reloj, estado):
         elif estado[0] == config.SCREEN_MAPA:
             run_panel_config = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)

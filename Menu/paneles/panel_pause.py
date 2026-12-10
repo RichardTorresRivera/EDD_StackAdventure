@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import os
 import config
@@ -31,7 +32,7 @@ def dibujar_panel_pause(screen, img):
     #pygame.display.update(img_rect)
     pygame.display.flip() # Dibujar todo y evitar pantalla negra XD
 
-def main_panel_pause(screen, reloj, estado):
+async def main_panel_pause(screen, reloj, estado):
     # Botonoes
     button_continuar = pygame.Rect(560, 340, 180, 40)
     button_salir = pygame.Rect(580, 400, 130, 40)
@@ -50,3 +51,4 @@ def main_panel_pause(screen, reloj, estado):
             pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             run_panel_pause = False
         reloj.tick(config.FPS)
+        await asyncio.sleep(0)
