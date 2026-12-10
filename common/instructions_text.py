@@ -88,12 +88,12 @@ def words_book(screen):
     screen.blit(text_learn, (180, 100))
     screen.blit(text_game, (853, 100))
 
-    text_concept = "Vector: Estructura\nunidimensional. Se\ndefine su longitud al\ninicio, pero no\nen la ejecucion."
-    text_operation1 = "Cada elemento se\nalmacena en una\nposicion (desde 0\nhasta n)."
-    text_operation2 = "Para modificar un\nelemento, se busca\nla posicion deseada."
-    text_inst1 = "Hay letras que han\nsido atrapadas en\njaulas por los Shu."
-    text_inst2 = "Debes completar\nla palabra del\ncontenedor usando\nlas letras."
-    text_inst3 = "Pista: Cada palabra\nesta relacionada con\nlas estructuras\nde datos."
+    text_concept = "Cola (FIFO): Estructura\nlineal donde el primer\nelemento en entrar es\nel primero en salir."
+    text_operation1 = "Encolar: Agrega un\nnuevo elemento al\nfinal de la cola."
+    text_operation2 = "Desencolar: Retira el\nelemento del frente\n(primera posicion)."
+    text_inst1 = "Las letras estan en\njaulas formando una\ncola (1 = FRENTE)."
+    text_inst2 = "Arrastra la letra del\nfrente hacia su lugar\nen la palabra de abajo."
+    text_inst3 = "Si no sirve ahora,\nenviala al final de la\ncola (clic o ESPACIO)."
 
     render_multiline_text(text_concept, myFontParagraph, (0, 0, 0), screen, 100, 190, 22)
     render_multiline_text(text_operation1, myFontParagraph, (0, 0, 0), screen, 100, 370, 22)

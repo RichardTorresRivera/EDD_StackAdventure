@@ -3,6 +3,7 @@ import os
 import sys
 import config
 from common.music_config import cargar_configuracion
+from common.save_manager import guardar_partida
 from common.utils import escalar_imagen, mostrar_indicador_mouse, fondo_loading, historia_loading
 from juegos.buscaminas.main import main_buscaminas
 from juegos.hanoi.main import main_hanoi
@@ -52,9 +53,20 @@ def images_previews_game(nombres, areas):
             images_areas_game.append((areas[i], img_preview))
     return images_areas_game
 
-def manejar_eventos_mapa(estado, buttons, toshi, areas_colision, num_game):
+def max_nivel_desbloqueado(estado, nombres_niveles):
+    # Nivel 1 (indice 0) siempre esta desbloqueado desde el punto 0.
+    # Cada nivel siguiente requiere haber completado el anterior.
+    max_idx = 0
+    while max_idx < len(nombres_niveles) - 1 and nombres_niveles[max_idx] in estado[8]:
+        max_idx += 1
+    return max_idx
+
+def manejar_eventos_mapa(estado, buttons, toshi, areas_colision, num_game, nombres_niveles, aviso_bloqueo, dificultad=None):
+    max_desbloqueado = max_nivel_desbloqueado(estado, nombres_niveles)
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
+            if dificultad is not None:
+                guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
             pygame.quit()
             sys.exit()
         elif event.type == pygame.MOUSEBUTTONDOWN:
@@ -82,7 +94,10 @@ def manejar_eventos_mapa(estado, buttons, toshi, areas_colision, num_game):
                         i += 1
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RIGHT:
-                toshi.move_to_next_point()
+                if not toshi.move_to_next_point(max_desbloqueado):
+                    if max_desbloqueado < len(nombres_niveles) - 1:
+                        aviso_bloqueo["texto"] = "Completa el nivel actual para avanzar"
+                        aviso_bloqueo["hasta"] = pygame.time.get_ticks() + 2200
             elif event.key == pygame.K_LEFT:
                 toshi.move_to_previous_point()
             elif event.key == pygame.K_h:
@@ -115,14 +130,18 @@ def manejar_eventos_mapa(estado, buttons, toshi, areas_colision, num_game):
                 }
                 index = keys_to_indices[event.key]
                 if index < len(areas_colision):
-                    target_x, target_y = areas_colision[index].topleft
-                    toshi.mover_a_punto(target_x, target_y)
+                    if index <= max_desbloqueado:
+                        target_x, target_y = areas_colision[index].topleft
+                        toshi.mover_a_punto(target_x, target_y)
+                    else:
+                        aviso_bloqueo["texto"] = f"Completa el nivel {max_desbloqueado + 1} para desbloquear este nivel"
+                        aviso_bloqueo["hasta"] = pygame.time.get_ticks() + 2200
 
 
 def actualizar_mapa(toshi):
     toshi.update()
 
-def dibujar_mapa(screen, fondo, images_buttons, toshi, current_frame, preview_areas, buttons_mapa):
+def dibujar_mapa(screen, fondo, images_buttons, toshi, current_frame, preview_areas, buttons_mapa, aviso_bloqueo=None, aviso_font=None):
     screen.blit(fondo[current_frame], (0,0))
     for i in range(2):
         screen.blit(images_buttons[i], (1100+i*80,20))
@@ -134,19 +153,29 @@ def dibujar_mapa(screen, fondo, images_buttons, toshi, current_frame, preview_ar
             screen.blit(img_preview, (0,350))
             level_button = pygame.Rect(158, 655, 85, 30)
             buttons_mapa[2] = level_button
+    if aviso_bloqueo and aviso_font and aviso_bloqueo["texto"] and pygame.time.get_ticks() < aviso_bloqueo["hasta"]:
+        text_surf = aviso_font.render(aviso_bloqueo["texto"], True, (255, 235, 130))
+        text_rect = text_surf.get_rect(center=(config.ANCHO_VENTANA // 2, 42))
+        bg_rect = text_rect.inflate(28, 14)
+        bg_surf = pygame.Surface((bg_rect.width, bg_rect.height), pygame.SRCALPHA)
+        pygame.draw.rect(bg_surf, (20, 18, 48, 220), bg_surf.get_rect(), border_radius=8)
+        pygame.draw.rect(bg_surf, (255, 220, 100), bg_surf.get_rect(), 2, border_radius=8)
+        screen.blit(bg_surf, bg_rect.topleft)
+        screen.blit(text_surf, text_rect)
     pygame.display.flip()
 
-def main_mapa(screen, reloj, estado, dificultad):
+def main_mapa(screen, reloj, estado, dificultad, datos_guardados=None):
     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
     # Cargando
     fondo_loading(screen)
-    img1 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img1.jpeg")).convert()
-    img2 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img2.jpeg")).convert()
-    img3 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img3.jpeg")).convert()
-    images = [img1, img2, img3]
-    ruta_audio = os.path.join(config.VIDEO_DIR, "intro_juego.mp3")
-    historia_loading(screen, images, ruta_audio, reloj)
-    fondo_loading(screen)
+    if datos_guardados is None:
+        img1 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img1.jpeg")).convert()
+        img2 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img2.jpeg")).convert()
+        img3 = pygame.image.load(os.path.join(config.VIDEO_DIR, "img3.jpeg")).convert()
+        images = [img1, img2, img3]
+        ruta_audio = os.path.join(config.VIDEO_DIR, "intro_juego.mp3")
+        historia_loading(screen, images, ruta_audio, reloj)
+        fondo_loading(screen)
     # Ambiente
     pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Menu - Super Mario World.mp3"))
     pygame.mixer.music.play(-1)
@@ -193,8 +222,23 @@ def main_mapa(screen, reloj, estado, dificultad):
             [(905, 445), (1240, 445)]
         ]
     toshi = Personaje(path_segments[0][0][0], path_segments[0][0][1], toshi_move, toshi_stop, path_segments)
+    if datos_guardados is not None:
+        pos_guardada = datos_guardados.get("toshi_pos", path_segments[0][0])
+        seg_idx = max(0, min(datos_guardados.get("segment_index", 0), len(path_segments) - 1))
+        pt_idx = max(0, min(datos_guardados.get("point_index", 0), len(path_segments[seg_idx]) - 1))
+        toshi.cambiar_forma(pos_guardada[0], pos_guardada[1], toshi.forma.width, toshi.forma.height)
+        toshi.current_segment_index = seg_idx
+        toshi.path = toshi.path_segments[seg_idx]
+        toshi.current_point_index = pt_idx
+        toshi.moving = False
+    else:
+        guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
+
     # Juegos
     init_game = [main_palabras, main_buscaminas, main_hanoi, main_cartas, main_lab, main_decisiones]
+    aviso_bloqueo = {"texto": "", "hasta": 0}
+    aviso_font = pygame.font.Font(os.path.join(config.FONTS_DIR, "minecraft.ttf"), 24)
+    ultima_pos_guardada = toshi.forma.topleft
     
     run_mapa = True
     while run_mapa:
@@ -209,28 +253,34 @@ def main_mapa(screen, reloj, estado, dificultad):
         preview_areas = images_previews_game(nombres_niveles, areas_colision)
 
         if estado[0] == config.SCREEN_MAPA:
-            manejar_eventos_mapa(estado, buttons_mapa, toshi, areas_colision, num_game)
+            manejar_eventos_mapa(estado, buttons_mapa, toshi, areas_colision, num_game, nombres_archivos_preview, aviso_bloqueo, dificultad)
             mostrar_indicador_mouse(buttons_mapa)
             actualizar_mapa(toshi)
+            if not toshi.moving and toshi.forma.topleft != ultima_pos_guardada:
+                guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
+                ultima_pos_guardada = toshi.forma.topleft
             # Actualizar frame
             frame_time += reloj.get_time()
             if frame_time >= frame_interval:
                 current_frame = (current_frame + 1) % len(mapa_fondo)
                 frame_time = 0
-            dibujar_mapa(screen, mapa_fondo, images_buttons, toshi, current_frame, preview_areas, buttons_mapa)
+            dibujar_mapa(screen, mapa_fondo, images_buttons, toshi, current_frame, preview_areas, buttons_mapa, aviso_bloqueo, aviso_font)
         elif estado[0] == config.SCREEN_PANEL_EXIT:
+            guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
             main_panel_exit(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_HELP:
             main_panel_help(screen, reloj, estado)
         elif estado[0] == config.SCREEN_PANEL_CONFIG:
             main_panel_config(screen, reloj, estado)
         elif estado[0] == config.SCREEN_INICIO:
+            guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
             run_mapa = False
         elif estado[0] == config.SCREEN_GAME:
             pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             fondo_loading(screen)
             cargar_configuracion(estado)
             init_game[num_game[0]](screen, reloj, estado, dificultad)
+            guardar_partida(dificultad, estado[8], toshi.forma.topleft, toshi.current_segment_index, toshi.current_point_index)
             fondo_loading(screen)
             cargar_configuracion(estado)
             pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Menu - Super Mario World.mp3"))

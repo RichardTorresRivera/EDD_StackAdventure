@@ -22,18 +22,24 @@ class Personaje:
     def cambiar_forma(self, x, y, width, height):
         self.forma = pygame.Rect(x, y, width, height)
 
-    def move_to_next_point(self):
+    def move_to_next_point(self, max_segment_index=None):
+        limit = len(self.path_segments) - 1 if max_segment_index is None else min(max_segment_index, len(self.path_segments) - 1)
         if self.current_point_index < len(self.path) - 1:
-            self.current_point_index += 1
-            self.moving = True
-            self.moving_backwards = False
+            if self.current_segment_index <= limit:
+                self.current_point_index += 1
+                self.moving = True
+                self.moving_backwards = False
+                return True
+            return False
         else:
-            if self.current_segment_index < len(self.path_segments) - 1:
+            if self.current_segment_index < limit:
                 self.current_segment_index += 1
                 self.path = self.path_segments[self.current_segment_index]
                 self.current_point_index = 0
                 self.moving = True
                 self.moving_backwards = False
+                return True
+            return False
 
     def move_to_previous_point(self):
         if self.current_point_index > 0:

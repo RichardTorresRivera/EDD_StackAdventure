@@ -11,48 +11,69 @@ from juegos.laberinto.recursos.grafo import Grafo
 from common.pause_button import cargar_boton_pausa, dibujar_boton_pausa, manejar_eventos_boton_pausa
 from common.help_button import cargar_boton_help, dibujar_boton_help, manejar_eventos_boton_help
 
+
 def main_lab(screen, reloj, estado, dificultad):
     cargar_configuracion(estado)
     pygame.mixer.music.load(os.path.join(config.SOUNDTRACK_DIR, "Laberinto - Enjoy The Silence.mp3"))
     pygame.mixer.music.play(-1)
-    fondo_img = pygame.image.load(os.path.join(config.FONDOS_DIR, "laberintoHD.png"))
+    fondo_img = pygame.image.load(os.path.join(config.FONDOS_DIR, "laberintoHD.png")).convert()
     fondo_img = pygame.transform.scale(fondo_img, (ANCHO_VENTANA, ALTO_VENTANA))
 
-    # Fuente para el texto
-    fuente = pygame.font.Font(ruta_fuente, 45)
-    titulo_fuente = pygame.font.Font(ruta_fuente, 48)
+    # Fuentes
+    fuente = pygame.font.Font(ruta_fuente, 42)
+    titulo_fuente = pygame.font.Font(ruta_fuente, 40)
+    hud_fuente = pygame.font.Font(ruta_fuente, 22)
 
-    # Cargar las imágenes del jugador
-    jugador_imgs = [
-        pygame.image.load(os.path.join(config.TOSHI_DIR, "stop", "frameS0.png")).convert_alpha(),
-        pygame.image.load(os.path.join(config.TOSHI_DIR, "stop", "frameS1.png")).convert_alpha()
+    dif_valor = dificultad[0] if isinstance(dificultad, (list, tuple)) else dificultad
+    filas = (dif_valor + 2) * 3
+    columnas = (dif_valor + 2) * 3
+    tamanio_celda = min(56, 560 // filas)
+
+    # Cargar sprites del jugador (quieto y en movimiento)
+    jugador_idle = [
+        pygame.transform.smoothscale(
+            pygame.image.load(os.path.join(config.TOSHI_DIR, "stop", f"frameS{i}.png")).convert_alpha(),
+            (tamanio_celda, tamanio_celda),
+        )
+        for i in range(2)
     ]
-    jugador_imgs = [pygame.transform.scale(img, (TAMANIO_CELDA, TAMANIO_CELDA)) for img in jugador_imgs]
-    filas = (dificultad[0] + 2)*3
-    columnas = (dificultad[0] + 2)*3
+    jugador_move = [
+        pygame.transform.smoothscale(
+            pygame.image.load(os.path.join(config.TOSHI_DIR, "moving", f"frame{i}.png")).convert_alpha(),
+            (tamanio_celda, tamanio_celda),
+        )
+        for i in range(4)
+    ]
+
     lab = Grafo(filas, columnas)
-    pos_jugador = (0, 0)
-    indice_frame = 0  # Indice inicial del frame
+    pos_jugador = lab.inicio
+    visitados = {pos_jugador}
+    pasos = 0
+    mirando_izquierda = False
+    en_movimiento = False
+    indice_frame = 0
+    ultimo_paso_ms = 0
+    ultimo_frame_ms = pygame.time.get_ticks()
+    tiempo_inicio_ms = None
 
-    # Calcular el tamaño total del laberinto
-    ancho_laberinto = columnas * TAMANIO_CELDA
-    alto_laberinto = filas * TAMANIO_CELDA
-
-    # Calcular los márgenes para centrar el laberinto en la pantalla
+    # Calcular tamaño y márgenes centrados del laberinto
+    ancho_laberinto = columnas * tamanio_celda
+    alto_laberinto = filas * tamanio_celda
     margen_x = (ANCHO_VENTANA - ancho_laberinto) // 2
-    margen_y = (ALTO_VENTANA - alto_laberinto) // 2 + 30
+    margen_y = (ALTO_VENTANA - alto_laberinto) // 2 + 42
 
-    # Cargar la imagen de fondo para "Laberinto"
-    fondo_laberinto_img = pygame.image.load(os.path.join(config.GENERAL_DIR, "cuadro.png"))
-    fondo_laberinto_img = pygame.transform.scale(fondo_laberinto_img, (300, 70))
     # Cargar imagen y rectangulo del boton pause y help
     img_boton_pausa, boton_pausa = cargar_boton_pausa()
     img_boton_book, boton_book = cargar_boton_help()
-    # Bucle principal
+
     jugar_lab = True
     estado[0] = config.SCREEN_PANEL_BOOK
     while jugar_lab:
         if estado[0] == config.SCREEN_GAME:
+            ahora = pygame.time.get_ticks()
+            if tiempo_inicio_ms is None:
+                tiempo_inicio_ms = ahora
+
             for evento in pygame.event.get():
                 manejar_eventos_boton_pausa(evento, estado, boton_pausa)
                 manejar_eventos_boton_help(evento, estado, boton_book)
@@ -60,10 +81,8 @@ def main_lab(screen, reloj, estado, dificultad):
                     pygame.quit()
                     sys.exit()
 
-            # Obtener el estado del teclado
+            # Movimiento fluido con intervalo controlado (115 ms por paso)
             teclas = pygame.key.get_pressed()
-
-            # Manejar el movimiento del jugador
             dx, dy = 0, 0
             if teclas[pygame.K_w] or teclas[pygame.K_UP]:
                 dx, dy = -1, 0
@@ -71,41 +90,77 @@ def main_lab(screen, reloj, estado, dificultad):
                 dx, dy = 1, 0
             elif teclas[pygame.K_a] or teclas[pygame.K_LEFT]:
                 dx, dy = 0, -1
+                mirando_izquierda = True
             elif teclas[pygame.K_d] or teclas[pygame.K_RIGHT]:
                 dx, dy = 0, 1
+                mirando_izquierda = False
 
-            nueva_pos = (pos_jugador[0] + dx, pos_jugador[1] + dy)
-            if nueva_pos in lab.obtener_mov_validos(pos_jugador):
-                pos_jugador = nueva_pos
+            en_movimiento = (dx != 0 or dy != 0)
+            if en_movimiento and ahora - ultimo_paso_ms >= 115:
+                nueva_pos = (pos_jugador[0] + dx, pos_jugador[1] + dy)
+                if nueva_pos in lab.obtener_mov_validos(pos_jugador):
+                    pos_jugador = nueva_pos
+                    visitados.add(pos_jugador)
+                    pasos += 1
+                    ultimo_paso_ms = ahora
 
-            # Actualizar el índice del frame para la animación
-            indice_frame = (indice_frame + 1) % len(jugador_imgs)
+            # Animación del personaje
+            sprites_actuales = jugador_move if en_movimiento else jugador_idle
+            intervalo_anim = 120 if en_movimiento else 320
+            if ahora - ultimo_frame_ms >= intervalo_anim:
+                indice_frame = (indice_frame + 1) % len(sprites_actuales)
+                ultimo_frame_ms = ahora
+            sprite = sprites_actuales[indice_frame % len(sprites_actuales)]
+            if mirando_izquierda:
+                sprite = pygame.transform.flip(sprite, True, False)
 
-            # Dibujar el laberinto centrado en la pantalla
-            screen.blit(fondo_img, (0, 0))  # Fondo del laberinto
-            screen.blit(fondo_laberinto_img, ((ANCHO_VENTANA - fondo_laberinto_img.get_width()) // 2, 5))  # Fondo para "Laberinto"
-            # Dibujar el título "Laberinto" en la parte superior
-            texto_titulo = titulo_fuente.render("Laberinto", True, BLANCO)
-            screen.blit(texto_titulo, ((ANCHO_VENTANA - texto_titulo.get_width()) // 2, 20))
-            lab.mostrar_lab(screen, pos_jugador, margen_x, margen_y, jugador_imgs[indice_frame])  # Pasar la imagen del jugador como argumento
-            # Dibujar boton pausa y help
+            # Fondo
+            screen.blit(fondo_img, (0, 0))
+
+            # Encabezado estilizado
+            banner_rect = pygame.Rect(ANCHO_VENTANA // 2 - 220, 12, 440, 56)
+            banner_surf = pygame.Surface((banner_rect.width, banner_rect.height), pygame.SRCALPHA)
+            pygame.draw.rect(banner_surf, (24, 38, 22, 225), banner_surf.get_rect(), border_radius=10)
+            pygame.draw.rect(banner_surf, GOLD, banner_surf.get_rect(), 3, border_radius=10)
+            screen.blit(banner_surf, banner_rect.topleft)
+
+            texto_titulo = titulo_fuente.render("Laberinto", True, GOLD)
+            screen.blit(texto_titulo, texto_titulo.get_rect(center=banner_rect.center))
+
+            # Panel de estadísticas (izquierda superior)
+            segundos = (ahora - tiempo_inicio_ms) // 1000
+            mins, segs = divmod(segundos, 60)
+            hud_rect = pygame.Rect(18, 14, 215, 72)
+            hud_surf = pygame.Surface((hud_rect.width, hud_rect.height), pygame.SRCALPHA)
+            pygame.draw.rect(hud_surf, (24, 38, 22, 215), hud_surf.get_rect(), border_radius=8)
+            pygame.draw.rect(hud_surf, MARCO_BORDE, hud_surf.get_rect(), 2, border_radius=8)
+            screen.blit(hud_surf, hud_rect.topleft)
+
+            txt_pasos = hud_fuente.render(f"Pasos: {pasos}", True, BLANCO)
+            txt_tiempo = hud_fuente.render(f"Tiempo: {mins:02d}:{segs:02d}", True, (220, 240, 195))
+            screen.blit(txt_pasos, (30, 22))
+            screen.blit(txt_tiempo, (30, 50))
+
+            # Dibujar laberinto con el nuevo diseño
+            lab.mostrar_lab(screen, pos_jugador, margen_x, margen_y, sprite, tamanio_celda, visitados)
+
+            # Botones pausa y ayuda
             dibujar_boton_pausa(screen, img_boton_pausa)
             dibujar_boton_help(screen, img_boton_book)
             mouse_pos = pygame.mouse.get_pos()
-            if boton_pausa.collidepoint(mouse_pos):
-                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
-            elif boton_book.collidepoint(mouse_pos):
+            if boton_pausa.collidepoint(mouse_pos) or boton_book.collidepoint(mouse_pos):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             else:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+
             pygame.display.flip()
+
             if pos_jugador == lab.salida:
                 jugar_lab = False
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                pygame.time.delay(1000)
-                mensaje_final(screen, "¡Felicidades, has llegado a la salida!", GOLD, reloj, fuente)
+                pygame.time.delay(700)
+                mensaje_final(screen, f"¡Felicidades, has llegado a la salida!$Pasos: {pasos}  |  Tiempo: {mins:02d}:{segs:02d}", GOLD, reloj, fuente)
                 estado[0] = config.SCREEN_MAPA
-                print("FELICIDADES")
                 estado[8].add("laberinto")
         elif estado[0] == config.SCREEN_PANEL_PAUSE:
             main_panel_pause(screen, reloj, estado)
@@ -113,4 +168,4 @@ def main_lab(screen, reloj, estado, dificultad):
             main_panel_book(screen, reloj, estado)
         elif estado[0] == config.SCREEN_MAPA:
             jugar_lab = False
-        reloj.tick(8)
+        reloj.tick(config.FPS)

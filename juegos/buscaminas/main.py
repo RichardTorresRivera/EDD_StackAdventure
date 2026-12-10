@@ -66,9 +66,15 @@ def main_buscaminas(screen, reloj, estado, dificultad):
                                     pygame.display.flip()
                                     pygame.time.delay(2000)
                                     mensaje = "¡Tocaste una bomba!$"
-                                    mensaje_final(screen, mensaje, ROJO, reloj, fuente)
-                                    estado[0] = config.SCREEN_MAPA
-                                    juagar_buscaminas = False
+                                    accion = mensaje_final(screen, mensaje, ROJO, reloj, fuente, permitir_repetir=True)
+                                    if accion == "repetir":
+                                        matriz = Matriz(filas, columnas, minas)
+                                        pygame.event.clear()
+                                        break
+                                    else:
+                                        estado[0] = config.SCREEN_MAPA
+                                        juagar_buscaminas = False
+                                        break
                                 else:
                                     sonido_click.play()
                         elif evento.button == 3:  # Botón derecho del ratón

@@ -3,26 +3,38 @@ import sys
 import config
 import pygame
 
-def mensaje_final(screen, mensaje, color, reloj, fuente):
+def mensaje_final(screen, mensaje, color, reloj, fuente, permitir_repetir=False):
     # Dividir el mensaje en líneas donde se detecte el signo de dólar
-    lineas = mensaje.split('$')
+    lineas = [linea for linea in mensaje.split('$') if linea]
 
-    # Crear una nueva fuente para el texto "Presiona Enter para continuar"
+    # Crear una nueva fuente para las opciones de continuar
     fuente_continuar = pygame.font.Font(os.path.join(config.FONTS_DIR, "minecraft.ttf"), 30)
+    if permitir_repetir:
+        opciones = [
+            "Presiona Espacio para repetir",
+            "Presiona Enter para volver al mapa",
+        ]
+    else:
+        opciones = ["Presiona Enter para continuar"]
+
+    pygame.event.clear()
 
     while True:
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
-            elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_RETURN:
-                return
+            elif evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_RETURN:
+                    return "mapa" if permitir_repetir else None
+                elif permitir_repetir and evento.key == pygame.K_SPACE:
+                    return "repetir"
 
         screen.fill((0,0,0))
 
-        # Calcular el tamaño total del mensaje incluyendo el texto "Presiona Enter para continuar"
+        # Calcular el tamaño total del mensaje incluyendo las opciones
         altura_total = sum(fuente.render(linea, True, color).get_height() for linea in lineas)
-        altura_total += fuente_continuar.render("Presiona Enter para continuar", True, color).get_height() + 40
+        altura_total += sum(fuente_continuar.render(op, True, color).get_height() for op in opciones) + 40 + (len(opciones) - 1) * 14
 
         # Calcular la posición inicial para centrar el mensaje verticalmente
         posicion_y_inicial = config.ALTO_VENTANA // 2 - altura_total // 2
@@ -34,9 +46,12 @@ def mensaje_final(screen, mensaje, color, reloj, fuente):
             screen.blit(texto, (config.ANCHO_VENTANA // 2 - texto.get_width() // 2, y_offset))
             y_offset += texto.get_height()
 
-        # Renderizar el texto "Presiona Enter para continuar"
-        texto_continuar = fuente_continuar.render("Presiona Enter para continuar", True, color)
-        screen.blit(texto_continuar, (config.ANCHO_VENTANA // 2 - texto_continuar.get_width() // 2, y_offset + 40))
+        # Renderizar las opciones
+        y_offset += 40
+        for op in opciones:
+            texto_continuar = fuente_continuar.render(op, True, color)
+            screen.blit(texto_continuar, (config.ANCHO_VENTANA // 2 - texto_continuar.get_width() // 2, y_offset))
+            y_offset += texto_continuar.get_height() + 14
 
         pygame.display.flip()
         reloj.tick(config.FPS)
